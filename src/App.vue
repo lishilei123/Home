@@ -1,9 +1,9 @@
 <template>
-  <!-- 加载 -->
+  <!-- 鍔犺浇 -->
   <Loading />
-  <!-- 壁纸 -->
+  <!-- 澹佺焊 -->
   <Background @loadComplete="loadComplete" />
-  <!-- 主界面 -->
+  <!-- 涓荤晫闈?-->
   <Transition name="fade" mode="out-in">
     <main id="main" v-if="store.imgLoadStatus">
       <div class="container" v-show="!store.backgroundShow">
@@ -16,7 +16,7 @@
           <MoreSet />
         </section>
       </div>
-      <!-- 移动端菜单按钮 -->
+      <!-- 绉诲姩绔彍鍗曟寜閽?-->
       <Icon
         class="menu"
         size="24"
@@ -25,7 +25,7 @@
       >
         <component :is="store.mobileOpenState ? CloseSmall : HamburgerButton" />
       </Icon>
-      <!-- 页脚 -->
+      <!-- 椤佃剼 -->
       <Transition name="fade" mode="out-in">
         <Footer class="f-ter" v-show="!store.backgroundShow && !store.setOpenState" />
       </Transition>
@@ -34,38 +34,55 @@
 </template>
 
 <script setup>
-import { helloInit, checkDays } from "@/utils/getTime.js";
 import { HamburgerButton, CloseSmall } from "@icon-park/vue-next";
-import { mainStore } from "@/store";
 import { Icon } from "@vicons/utils";
-import Loading from "@/components/Loading.vue";
-import MainLeft from "@/views/Main/Left.vue";
-import MainRight from "@/views/Main/Right.vue";
+import config from "@/../package.json";
 import Background from "@/components/Background.vue";
 import Footer from "@/components/Footer.vue";
-import Box from "@/views/Box/index.vue";
-import MoreSet from "@/views/MoreSet/index.vue";
+import Loading from "@/components/Loading.vue";
+import { mainStore } from "@/store";
 import cursorInit from "@/utils/cursor.js";
-import config from "@/../package.json";
+import { checkDays, helloInit } from "@/utils/getTime.js";
+import Box from "@/views/Box/index.vue";
+import MainLeft from "@/views/Main/Left.vue";
+import MainRight from "@/views/Main/Right.vue";
+import MoreSet from "@/views/MoreSet/index.vue";
 
 const store = mainStore();
+let cursorController = null;
 
-// 页面宽度
 const getWidth = () => {
   store.setInnerWidth(window.innerWidth);
 };
 
-// 加载完成事件
 const loadComplete = () => {
   nextTick(() => {
-    // 欢迎提示
     helloInit();
-    // 默哀模式
     checkDays();
   });
 };
 
-// 监听宽度变化
+const handleContextMenu = (event) => {
+  event.preventDefault();
+  ElMessage({
+    message: "为了浏览体验，本站禁用了右键菜单",
+    grouping: true,
+    duration: 2000,
+  });
+};
+
+const handleMouseDown = (event) => {
+  if (event.button !== 1) {
+    return;
+  }
+
+  store.backgroundShow = !store.backgroundShow;
+  ElMessage({
+    message: `${store.backgroundShow ? "开启" : "退出"}壁纸展示状态`,
+    grouping: true,
+  });
+};
+
 watch(
   () => store.innerWidth,
   (value) => {
@@ -77,39 +94,18 @@ watch(
 );
 
 onMounted(() => {
-  // 自定义鼠标
-  cursorInit();
+  cursorController = cursorInit();
 
-  // 屏蔽右键
-  document.oncontextmenu = () => {
-    ElMessage({
-      message: "为了浏览体验，本站禁用右键",
-      grouping: true,
-      duration: 2000,
-    });
-    return false;
-  };
+  document.addEventListener("contextmenu", handleContextMenu);
+  window.addEventListener("mousedown", handleMouseDown);
 
-  // 鼠标中键事件
-  window.addEventListener("mousedown", (event) => {
-    if (event.button == 1) {
-      store.backgroundShow = !store.backgroundShow;
-      ElMessage({
-        message: `已${store.backgroundShow ? "开启" : "退出"}壁纸展示状态`,
-        grouping: true,
-      });
-    }
-  });
-
-  // 监听当前页面宽度
   getWidth();
   window.addEventListener("resize", getWidth);
 
-  // 控制台输出
   const styleTitle1 = "font-size: 20px;font-weight: 600;color: rgb(244,167,89);";
   const styleTitle2 = "font-size:12px;color: rgb(244,167,89);";
   const styleContent = "color: rgb(30,152,255);";
-  const title1 = "無名の主页";
+  const title1 = "木鱼の主页";
   const title2 = `
  _____ __  __  _______     ____     __
 |_   _|  \\/  |/ ____\\ \\   / /\\ \\   / /
@@ -123,6 +119,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("resize", getWidth);
+  window.removeEventListener("mousedown", handleMouseDown);
+  document.removeEventListener("contextmenu", handleContextMenu);
+  cursorController?.destroy?.();
 });
 </script>
 

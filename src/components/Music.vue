@@ -1,12 +1,12 @@
 <template>
-  <!-- 音乐控制面板 -->
+  <!-- 闊充箰鎺у埗闈㈡澘 -->
   <div
     class="music"
     @mouseenter="volumeShow = true"
     @mouseleave="volumeShow = false"
   >
     <div class="btns">
-      <span @click="openMusicList()">音乐列表</span>
+      <span @click="openMusicList()">闊充箰鍒楄〃</span>
     </div>
     <div class="control">
       <go-start theme="filled" size="30" fill="#efefef" @click="changeMusicIndex(0)" />
@@ -23,7 +23,7 @@
         <span>{{
           store.getPlayerData.name
             ? store.getPlayerData.name + " - " + store.getPlayerData.artist
-            : "未播放音乐"
+            : "鏈挱鏀鹃煶涔?"
         }}</span>
       </div>
       <div class="volume" v-show="volumeShow">
@@ -41,7 +41,7 @@
       </div>
     </div>
   </div>
-  <!-- 音乐列表弹窗 -->
+  <!-- 闊充箰鍒楄〃寮圭獥 -->
   <Transition name="fade" mode="out-in">
     <div class="music-list" v-show="musicListShow" @click="closeMusicList()">
       <Transition name="zoom">
@@ -79,13 +79,10 @@ import {
 } from "@icon-park/vue-next";
 import Player from "@/components/Player.vue";
 import { mainStore } from "@/store";
-const store = mainStore();
 
-// 音量条数据
+const store = mainStore();
 const volumeShow = ref(false);
 const volumeNum = ref(store.musicVolume ? store.musicVolume : 0.7);
-
-// 播放列表数据
 const musicListShow = ref(false);
 const playerRef = ref(null);
 const playerData = reactive({
@@ -94,48 +91,56 @@ const playerData = reactive({
   id: import.meta.env.VITE_SONG_ID,
 });
 
-// 开启播放列表
 const openMusicList = () => {
   musicListShow.value = true;
-  playerRef.value.toggleList();
+  playerRef.value?.toggleList?.();
 };
 
-// 关闭播放列表
 const closeMusicList = () => {
   musicListShow.value = false;
-  playerRef.value.toggleList();
+  playerRef.value?.toggleList?.();
 };
 
-// 音乐播放暂停
 const changePlayState = () => {
-  playerRef.value.playToggle();
+  playerRef.value?.playToggle?.();
 };
 
-// 音乐上下曲
 const changeMusicIndex = (type) => {
-  playerRef.value.changeSong(type);
+  playerRef.value?.changeSong?.(type);
+};
+
+const handleKeydown = (event) => {
+  if (!store.musicIsOk || event.code !== "Space") {
+    return;
+  }
+
+  const target = event.target;
+  const tagName = target?.tagName;
+  if (target?.isContentEditable || tagName === "INPUT" || tagName === "TEXTAREA") {
+    return;
+  }
+
+  event.preventDefault();
+  changePlayState();
 };
 
 onMounted(() => {
-  // 空格键事件
-  window.addEventListener("keydown", (e) => {
-    if (!store.musicIsOk) {
-      return;
-    }
-    if (e.code == "Space") {
-      changePlayState();
-    }
-  });
-  // 挂载方法至 window
+  window.addEventListener("keydown", handleKeydown);
   window.$openList = openMusicList;
 });
 
-// 监听音量变化
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", handleKeydown);
+  if (window.$openList === openMusicList) {
+    delete window.$openList;
+  }
+});
+
 watch(
   () => volumeNum.value,
   (value) => {
     store.musicVolume = value;
-    playerRef.value.changeVolume(store.musicVolume);
+    playerRef.value?.changeVolume?.(value);
   },
 );
 </script>
@@ -290,7 +295,7 @@ watch(
   }
 }
 
-// 弹窗动画
+// 寮圭獥鍔ㄧ敾
 .zoom-enter-active {
   animation: zoom 0.4s ease-in-out;
 }

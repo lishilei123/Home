@@ -21,9 +21,8 @@
           </a>
         </span>
         <!-- 站点备案 -->
-        <span>
-          <!-- &amp; -->
-          <a v-if="siteIcp" href="https://beian.miit.gov.cn" target="_blank">
+        <span v-if="siteIcp" class="icp">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">
             {{ siteIcp }}
           </a>
         </span>
@@ -32,7 +31,7 @@
         <Transition name="fade" mode="out-in">
           <div class="lrc-all" :key="store.getPlayerLrc">
             <music-one theme="filled" size="18" fill="#efefef" />
-            <span class="lrc-text text-hidden" v-html="store.getPlayerLrc" />
+            <span class="lrc-text text-hidden">{{ store.getPlayerLrc }}</span>
             <music-one theme="filled" size="18" fill="#efefef" />
           </div>
         </Transition>
@@ -55,7 +54,11 @@ const startYear = ref(
   import.meta.env.VITE_SITE_START?.length >= 4 ? 
   import.meta.env.VITE_SITE_START.substring(0, 4) : null
 );
-const siteIcp = ref(import.meta.env.VITE_SITE_ICP);
+const defaultSiteIcp = "鲁ICP备2025157026号-1";
+const siteIcp = computed(() => {
+  const envSiteIcp = import.meta.env.VITE_SITE_ICP;
+  return envSiteIcp === undefined ? defaultSiteIcp : envSiteIcp;
+});
 const siteAuthor = ref(import.meta.env.VITE_SITE_AUTHOR);
 const siteUrl = computed(() => {
   const url = import.meta.env.VITE_SITE_URL;
@@ -84,6 +87,9 @@ const siteUrl = computed(() => {
   white-space: nowrap;
   .power {
     animation: fade 0.3s;
+  }
+  .icp {
+    margin-left: 8px;
   }
   .lrc {
     padding: 0 20px;

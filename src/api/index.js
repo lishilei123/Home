@@ -1,75 +1,110 @@
-// import axios from "axios";
 import fetchJsonp from "fetch-jsonp";
 
-/**
- * 音乐播放器
- */
-
-// 获取音乐播放列表
-export const getPlayerList = async (server, type, id) => {
-  const res = await fetch(
-    `${import.meta.env.VITE_SONG_API}?server=${server}&type=${type}&id=${id}`,
-  );
-  const data = await res.json();
-
-  if (data[0].url.startsWith("@")) {
-    // eslint-disable-next-line no-unused-vars
-    const [handle, jsonpCallback, jsonpCallbackFunction, url] = data[0].url.split("@").slice(1);
-    const jsonpData = await fetchJsonp(url).then((res) => res.json());
-    const domain = (
-      jsonpData.req_0.data.sip.find((i) => !i.startsWith("http://ws")) ||
-      jsonpData.req_0.data.sip[0]
-    ).replace("http://", "https://");
-
-    return data.map((v, i) => ({
-      name: v.name || v.title,
-      artist: v.artist || v.author,
-      url: domain + jsonpData.req_0.data.midurlinfo[i].purl,
-      cover: v.cover || v.pic,
-      lrc: v.lrc,
-    }));
-  } else {
-    return data.map((v) => ({
-      name: v.name || v.title,
-      artist: v.artist || v.author,
-      url: v.url,
-      cover: v.cover || v.pic,
-      lrc: v.lrc,
-    }));
+const fetchJson = async (url, errorMessage) => {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`${errorMessage} (${res.status})`);
   }
+  return res.json();
 };
 
-/**
- * 一言
- */
+const normalizeTrack = (track, url) => {
+  if (!url) {
+    return null;
+  }
 
-// 获取一言数据
+  return {
+    name: track.name || track.title,
+    artist: track.artist || track.author,
+    url,
+    cover: track.cover || track.pic,
+    lrc: track.lrc,
+  };
+};
+
+export const getPlayerList = async (server, type, id) => {
+  const songApi = import.meta.env.VITE_SONG_API;
+  if (!songApi) {
+    throw new Error("未配置音乐 API 地址");
+  }
+  if (!id) {
+    throw new Error("未配置播放器歌单 ID");
+  }
+
+  const params = new URLSearchParams({
+    server,
+    type,
+    id,
+  });
+  const data = await fetchJson(`${songApi}?${params.toString()}`, "播放器歌单加载失败");
+
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error("歌单为空或返回格式不正确");
+  }
+
+  const firstTrackUrl = data[0]?.url;
+  if (typeof firstTrackUrl !== "string") {
+    throw new Error("歌单缺少可播放链接");
+  }
+
+  if (!firstTrackUrl.startsWith("@")) {
+    const tracks = data
+      .map((track) => normalizeTrack(track, track.url))
+      .filter(Boolean);
+
+    if (!tracks.length) {
+      throw new Error("歌单中没有可播放的歌曲");
+    }
+
+    return tracks;
+  }
+
+  const [, , , jsonpUrl] = firstTrackUrl.split("@").slice(1);
+  if (!jsonpUrl) {
+    throw new Error("歌曲链接配置无效");
+  }
+
+  const jsonpData = await fetchJsonp(jsonpUrl).then((res) => res.json());
+  const sipList = jsonpData?.req_0?.data?.sip;
+  const urlInfoList = jsonpData?.req_0?.data?.midurlinfo;
+
+  if (!Array.isArray(sipList) || !Array.isArray(urlInfoList)) {
+    throw new Error("歌曲链接解析失败");
+  }
+
+  const domain = (sipList.find((item) => typeof item === "string" && !item.startsWith("http://ws")) ||
+    sipList[0])?.replace("http://", "https://");
+
+  if (!domain) {
+    throw new Error("歌曲资源域名解析失败");
+  }
+
+  const tracks = data
+    .map((track, index) => normalizeTrack(track, `${domain}${urlInfoList[index]?.purl || ""}`))
+    .filter(Boolean);
+
+  if (!tracks.length) {
+    throw new Error("歌单中没有可播放的歌曲");
+  }
+
+  return tracks;
+};
+
 export const getHitokoto = async () => {
-  const res = await fetch("https://v1.hitokoto.cn");
-  return await res.json();
+  return fetchJson("https://v1.hitokoto.cn", "一言加载失败");
 };
 
-/**
- * 天气
- */
-
-// 获取高德地理位置信息
 export const getAdcode = async (key) => {
-  const res = await fetch(`https://restapi.amap.com/v3/ip?key=${key}`);
-  return await res.json();
+  return fetchJson(`https://restapi.amap.com/v3/ip?key=${key}`, "地区信息加载失败");
 };
 
-// 获取高德地理天气信息
 export const getWeather = async (key, city) => {
-  const res = await fetch(
+  return fetchJson(
     `https://restapi.amap.com/v3/weather/weatherInfo?key=${key}&city=${city}`,
+    "天气信息加载失败",
   );
-  return await res.json();
 };
 
-// 获取教书先生天气 API
-// https://api.oioweb.cn/doc/weather/GetWeather
 export const getOtherWeather = async () => {
-  const res = await fetch("https://api.oioweb.cn/api/weather/GetWeather");
-  return await res.json();
+  return fetchJson("https://api.oioweb.cn/api/weather/GetWeather", "备用天气接口加载失败");
 };

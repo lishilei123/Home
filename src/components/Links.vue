@@ -4,9 +4,9 @@
       <Icon size="20">
         <Link />
       </Icon>
-      <span class="title">网站列表</span>
+      <span class="title">缃戠珯鍒楄〃</span>
     </div>
-    <!-- 网站列表 -->
+    <!-- 缃戠珯鍒楄〃 -->
     <Swiper
       v-if="siteLinks[0]"
       :modules="[Pagination, Mousewheel]"
@@ -42,26 +42,22 @@
 
 <script setup>
 import { Icon } from "@vicons/utils";
-// 可前往 https://www.xicons.org 自行挑选并在此处引入
-import { Link, Blog, CompactDisc, Cloud, Compass, Book, Fire, LaptopCode } from "@vicons/fa"; // 注意使用正确的类别
-import { mainStore } from "@/store";
+import { Link, Blog, CompactDisc, Cloud, Compass, Book, Fire, LaptopCode } from "@vicons/fa";
 import { Swiper, SwiperSlide } from "swiper/vue";
 import { Pagination, Mousewheel } from "swiper/modules";
 import siteLinks from "@/assets/siteLinks.json";
+import { mainStore } from "@/store";
 
 const store = mainStore();
 
-// 计算网站链接
 const siteLinksList = computed(() => {
   const result = [];
   for (let i = 0; i < siteLinks.length; i += 6) {
-    const subArr = siteLinks.slice(i, i + 6);
-    result.push(subArr);
+    result.push(siteLinks.slice(i, i + 6));
   }
   return result;
 });
 
-// 网站链接图标
 const siteIcon = {
   Blog,
   Cloud,
@@ -72,18 +68,16 @@ const siteIcon = {
   LaptopCode,
 };
 
-// 链接跳转
 const jumpLink = (data) => {
-  if (data.name === "音乐" && store.musicClick) {
-    if (typeof $openList === "function") $openList();
-  } else {
-    window.open(data.link, "_blank");
+  if (data.name === "闊充箰" && store.musicClick) {
+    if (typeof window.$openList === "function") {
+      window.$openList();
+    }
+    return;
   }
-};
 
-onMounted(() => {
-  console.log(siteLinks);
-});
+  window.open(data.link, "_blank");
+};
 </script>
 
 <style lang="scss" scoped>
